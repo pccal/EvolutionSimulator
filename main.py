@@ -35,17 +35,43 @@ class Organism:
     inbreeding: int = 0
     id: int = field(default_factory=lambda: next(id_counter))
 
-    def checkSurvival(self, env):
-        pass
+    def checkrandomSurvival(self, env):
+        if not self.alive:
+            return
 
+        species_data = SPECIES[self.diet]
+        max_age = species_data["max_age"]
+
+
+        if random.random() < species_data["random_death"]:
+            self.die("random_accident")
+            return
+
+
+        age_death_chance = ((self.age / max_age) ** 7) * 0.5
+        if random.random() < age_death_chance:
+            self.die("old_age")
+
+
+    def getEaten(self, predator)
+        self.die(f"eaten by predator with id: {predator.id}")
+    
     def die(self, cause):
-        pass
+        self.alive = False
+        self.cause_of_death = cause
 
     def tryToGetFood(self, env):
-        pass
+        if self.diet == "herbivore":
+         
 
-    def reproduce(self, partner):
-        pass
+        
+        if self.diet == "carnivore":
+     
+            pass
+        if self.diet == "omnivore":
+    
+            pass
+
 
     def isRelatedTo(self, other):
         pass
