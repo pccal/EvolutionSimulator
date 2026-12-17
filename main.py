@@ -1,17 +1,19 @@
 from dataclasses import dataclass, field
 from itertools import count
+import random
+import time
 
 SPECIES = {
     "herbivore": {
-        "start_count": 5, "max_age": 50, "random_death": 0.01,
+        "start_count": 500, "max_age": 50, "random_death": 0.005,
         "food_chance": 0.99, "reproduction_chance": 0.80,
     },
     "omnivore": {
-        "start_count": 1, "max_age": 60, "random_death": 0.01,
+        "start_count": 100, "max_age": 60, "random_death": 0.005,
         "food_chance": 0.97, "reproduction_chance": 0.60,
     },
     "carnivore": {
-        "start_count": 2, "max_age": 70, "random_death": 0.01,
+        "start_count": 50, "max_age": 70, "random_death": 0.005,
         "food_chance": 0.95, "reproduction_chance": 0.40,
     },
 }
@@ -35,39 +37,35 @@ class Organism:
     inbreeding: int = 0
     id: int = field(default_factory=lambda: next(id_counter))
 
-    def checkrandomSurvival(self, env):
-        if not self.alive:
-            return
+    def checkSurvival(self, env) -> bool: ### False if died
 
         species_data = SPECIES[self.diet]
         max_age = species_data["max_age"]
 
-
         if random.random() < species_data["random_death"]:
             self.die("random_accident")
-            return
-
+            return False
 
         age_death_chance = ((self.age / max_age) ** 7) * 0.5
         if random.random() < age_death_chance:
             self.die("old_age")
+            return False
 
+        self.age += 1
+        return True
 
-    def getEaten(self, predator)
-        self.die(f"eaten by predator with id: {predator.id}")
     
-    def die(self, cause):
+    def die(self, cause: str) -> None:
         self.alive = False
         self.cause_of_death = cause
 
     def tryToGetFood(self, env):
         if self.diet == "herbivore":
-         
-
+            pass
         
         if self.diet == "carnivore":
-     
             pass
+
         if self.diet == "omnivore":
     
             pass
@@ -96,9 +94,47 @@ class Environment:
     turn: int = 0
     active_event: str | None = None
     event_history: list = field(default_factory=list)
+    alive_organisms: list = field(default_factory=list[Organism])
+    dead_organisms: list = field(default_factory=list[Organism])
 
-    def playTurn(self):
-        pass
+    def startEnvironment(self) -> None:
+
+        for current_species in SPECIES:
+            count = 0
+            for i in range(SPECIES[current_species]["start_count"]):
+                self.alive_organisms.append(Organism(current_species))
+                count += 1
+            
+            print(f"Created {count} of {current_species}.")
+
+    def playTurn(self) -> None:
+        self.turn += 1
+        for organism in list(self.alive_organisms):
+
+            if not organism.alive:
+                continue
+
+            survived = organism.checkSurvival(self)
+            if not survived:
+                self.dead_organisms.append(organism)
+                self.alive_organisms.remove(organism)
+
+        self.showOrganisms()
+
+    def showOrganisms(self):
+        print(f"TURN {self.turn}")
+        print("="*30)
+        for current_species in SPECIES:
+            number_of_organisms = sum(1 for o in self.alive_organisms if o.diet == current_species)
+            print(f"Current number of {current_species}s: {number_of_organisms}")
+        print("-"*30)
+        died_by_random = sum(1 for o in self.dead_organisms if o.cause_of_death == "random_accident")
+        died_by_old_age = sum(1 for o in self.dead_organisms if o.cause_of_death == "old_age")
+        died_by_starvation = sum(1 for o in self.dead_organisms if o.cause_of_death == "starvation")
+        print(f"{died_by_old_age} organisms died from old age.")
+        print(f"{died_by_starvation} organisms died from starvation.")
+        print(f"{died_by_random} organisms died from random accidents.")
+        print("="*30)
 
     def updateStatsGradually(self):
         pass
@@ -118,28 +154,8 @@ class Environment:
     def consumePlantFood(self, amount):
         pass
 
-
-@dataclass
-class WorldEngine:
-    all_organisms: list = field(default_factory=list)
-    environment: Environment
-
-    def playTurn():
-        pass
-
-# def create_population():
-#     population = []
-#     for diet in SPECIES:
-#         for _ in range(SPECIES[diet]["start_count"]):
-#             population.append(Organism(diet))
-#     return population
-
-# if __name__ == "__main__":
-#     population = create_population()
-#     print(f"Total organisms: {len(population)}")
-
-#     for diet in SPECIES:
-#         print(f"\n{diet.upper()} (max age {SPECIES[diet]['max_age']})")
-#         for organism in population:
-#             if organism.diet == diet:
-#                 print(f"  #{organism.id}  age {organism.age}  preferences {organism.preferences}")
+environment = Environment()
+environment.startEnvironment()
+while True:
+    environment.playTurn()
+    time.sleep(0.2)
