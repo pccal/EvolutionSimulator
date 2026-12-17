@@ -29,6 +29,7 @@ id_counter = count(1)
 @dataclass
 class Organism:
     diet: str
+    environment: any
     preferences: dict = field(default_factory=lambda: dict(START_PREFERENCES))
     age: int = 0
     alive: bool = True
@@ -51,6 +52,11 @@ class Organism:
             self.die("old_age")
             return False
 
+        have_eaten = self.tryToGetFood(env)
+        if not have_eaten:
+            self.die("starvation")
+            return False
+
         self.age += 1
         return True
 
@@ -59,16 +65,23 @@ class Organism:
         self.alive = False
         self.cause_of_death = cause
 
-    def tryToGetFood(self, env):
+        self.environment.alive_organisms.remove(self)
+        self.environment.dead_organisms.append(self)
+
+
+    def tryToGetFood(self, env) -> bool:
         if self.diet == "herbivore":
-            pass
+            if env.plant_food - 1 >= 0:
+                env.consumePlantFood(1)
+                return True
+            else:
+                return False
         
         if self.diet == "carnivore":
-            pass
+            return True
 
         if self.diet == "omnivore":
-    
-            pass
+            return True
 
 
     def isRelatedTo(self, other):
@@ -93,7 +106,7 @@ class Environment:
     max_food_capacity: float = 10000.0
     turn: int = 0
     active_event: str | None = None
-    event_history: list = field(default_factory=list)
+    event_history: list = field(default_factory=list[str])
     alive_organisms: list = field(default_factory=list[Organism])
     dead_organisms: list = field(default_factory=list[Organism])
 
@@ -102,7 +115,7 @@ class Environment:
         for current_species in SPECIES:
             count = 0
             for i in range(SPECIES[current_species]["start_count"]):
-                self.alive_organisms.append(Organism(current_species))
+                self.alive_organisms.append(Organism(current_species, self))
                 count += 1
             
             print(f"Created {count} of {current_species}.")
@@ -114,11 +127,8 @@ class Environment:
             if not organism.alive:
                 continue
 
-            survived = organism.checkSurvival(self)
-            if not survived:
-                self.dead_organisms.append(organism)
-                self.alive_organisms.remove(organism)
-
+            organism.checkSurvival(self)
+            
         self.showOrganisms()
 
     def showOrganisms(self):
@@ -134,6 +144,8 @@ class Environment:
         print(f"{died_by_old_age} organisms died from old age.")
         print(f"{died_by_starvation} organisms died from starvation.")
         print(f"{died_by_random} organisms died from random accidents.")
+        print("-"*30)
+        print(f"Amount of plant food: {self.plant_food}")
         print("="*30)
 
     def updateStatsGradually(self):
@@ -151,8 +163,8 @@ class Environment:
     def getMaxFoodFromLand(self):
         pass
 
-    def consumePlantFood(self, amount):
-        pass
+    def consumePlantFood(self, amount: float) -> None:
+        self.plant_food -= amount
 
 environment = Environment()
 environment.startEnvironment()
